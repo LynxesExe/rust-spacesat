@@ -142,6 +142,8 @@ fn main() {
     print_instructions();
 
     loop {
+        println!("Awaiting instructions...");
+
         let mut command = String::new();
         stdin.read_line(&mut command).unwrap();
         let state = ProgramState::understand_command(&command);
