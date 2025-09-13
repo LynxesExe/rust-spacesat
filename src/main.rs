@@ -1,6 +1,6 @@
 //! Simulated Space Message Exchange System
 use core::fmt;
-use std::io;
+use std::{io, process::exit};
 use fmt::Display;
 
 /// A space message, can be send to a space station and has some contents.
@@ -41,6 +41,7 @@ fn compose_message() -> Message {
         }
     };
 
+    println!("Write your message");
     loop {
         match stdin.read_line(&mut message.contents) {
             Ok(_usize) => {
@@ -55,6 +56,19 @@ fn compose_message() -> Message {
         }
     }
     message
+}
+
+fn receive_messages(space_buff: &mut SpaceBuf) {
+    let stdin = io::stdin();
+
+    println!("Identify yourself");
+    let mut to = String::new();
+    stdin.read_line(&mut to).unwrap(); // To lazy to deal with this now
+
+    let messages = space_buff.recv(&to);
+    for message in messages {
+        print_message(&message);
+    }
 }
 
 /// Print the message
@@ -86,17 +100,58 @@ impl SpaceBuf {
     }
 }
 
+/// Represent and control the program next action
+enum ProgramState {
+    INSTRUCTIONS,
+    SEND,
+    RECEIVE,
+    QUIT,
+}
+
+impl ProgramState {
+    fn understand_command(command: &String) -> ProgramState {
+        match command.trim().to_lowercase().as_str() {
+            "send" | "s" => { ProgramState::SEND },
+            "receive" | "recv" | "r" => { ProgramState::RECEIVE },
+            "quit" | "q" => { ProgramState::QUIT },
+            _ => { ProgramState::INSTRUCTIONS },
+        }
+    }
+}
+
+fn print_instructions() {
+    const INSTRUCTIONS: &'static str = "\
+        Welcome to the interstellar space messaging system!
+
+        This advanced system allows you to safely send and receive messages across space stations!
+
+        Use the following commands and then follow the instructions on screen to interact with the SpaceBuffer!
+
+        Quit > Log off from the Interstellar space communication system.
+        Send > Compose a message and send it into the vastness of space!
+        Receive > Read the messages of your space friends.
+        <anything else> > Re-read these instructions, perhaps they were unclear the first time.
+    ";
+    println!("{}", INSTRUCTIONS);
+}
+
 fn main() {
     let mut space_buff = SpaceBuf::new();
+    let stdin = io::stdin();
 
-    let message = compose_message();
+    print_instructions();
 
-    space_buff.post(message);
+    loop {
+        let mut command = String::new();
+        stdin.read_line(&mut command).unwrap();
+        let state = ProgramState::understand_command(&command);
 
-    let messages = space_buff.recv(&String::from("coolsat1"));
-
-    for message in messages {
-        print_message(&message);
+        match state {
+            ProgramState::QUIT => exit(0),
+            ProgramState::SEND => space_buff.post(compose_message()),
+            ProgramState::RECEIVE => receive_messages(&mut space_buff),
+            ProgramState::INSTRUCTIONS => print_instructions(),
+        };
     }
 
 }
