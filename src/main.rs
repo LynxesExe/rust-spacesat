@@ -40,7 +40,6 @@ fn compose_message() -> Message {
             }
         }
     };
-    dbg!(&message);
 
     loop {
         match stdin.read_line(&mut message.contents) {
