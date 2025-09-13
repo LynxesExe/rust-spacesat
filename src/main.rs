@@ -3,6 +3,7 @@ use core::fmt;
 use std::io;
 use fmt::Display;
 
+/// A space message, can be send to a space station and has some contents.
 #[derive(Debug)]
 struct Message {
     to: String,
@@ -62,7 +63,41 @@ fn print_message(msg: &Message) {
     println!("{}", msg);
 }
 
+/// Used to send message to other and receive yours
+struct SpaceBuf {
+    messages: Vec<Message>,
+}
+
+impl SpaceBuf {
+    fn new() -> SpaceBuf {
+        SpaceBuf { messages: vec![] }
+    }
+
+    /// Takes the message and stores into the space communication buffer!
+    fn post(&mut self, msg: Message) {
+        self.messages.push(msg);
+    }
+
+    /// Finds the messages for a space station and moves them
+    fn recv(&mut self, to: &String) -> Vec<Message> {
+        let found_messages = self.messages.extract_if(.., |message| {
+            message.to == *to
+        }).collect();
+        found_messages
+    }
+}
+
 fn main() {
+    let mut space_buff = SpaceBuf::new();
+
     let message = compose_message();
-    print_message(&message);
+
+    space_buff.post(message);
+
+    let messages = space_buff.recv(&String::from("coolsat1"));
+
+    for message in messages {
+        print_message(&message);
+    }
+
 }
